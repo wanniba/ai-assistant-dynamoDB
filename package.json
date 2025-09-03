@@ -1,0 +1,51 @@
+{
+  "name": "ai-assistant-dynamodb",
+  "version": "1.0.0",
+  "description": "AI助手DynamoDB仓库层，提供完整的DynamoDB操作封装",
+  "main": "dist/repository.js",
+  "types": "dist/repository.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "start": "node dist/index.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "lint": "eslint **/*.ts",
+    "lint:fix": "eslint **/*.ts --fix",
+    "clean": "rm -rf dist",
+    "prebuild": "npm run clean",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "dynamodb:create-table": "node scripts/create-table.js",
+    "dynamodb:delete-table": "node scripts/delete-table.js"
+  },
+  "keywords": [
+    "dynamodb",
+    "aws",
+    "repository",
+    "typescript",
+    "ai-assistant"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.478.0",
+    "@aws-sdk/util-dynamodb": "^3.478.0",
+    "aws-sdk": "^2.1490.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/jest": "^29.5.8",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.54.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.1",
+    "ts-node": "^10.9.1",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.3.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
