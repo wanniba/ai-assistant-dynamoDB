@@ -1,5 +1,6 @@
 export enum PrimaryKey {
-  pk = "Partition_Key"
+  pk = "Partition_Key",
+  sk = "Sort_Key",
 }
 
 export enum GSS_1 {

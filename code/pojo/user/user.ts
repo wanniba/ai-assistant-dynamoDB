@@ -1,4 +1,4 @@
-import { GIdxS1, PrimaryKey, key } from "../../../common/schema";
+import { GIdxS1, key, PrimaryKey } from "code/dynamodb/table/schema";
 
 export const Table = "User#";
 export interface Entity {

@@ -1,244 +1,146 @@
-# AI助手DynamoDB仓库层
+# DynamoDB 用户管理系统
 
-一个功能完整的DynamoDB操作封装库，专为AI助手应用设计，提供类型安全的数据库操作接口。
+基于 TypeScript 和 DynamoDB 的轻量级用户管理系统。
 
-## 🚀 特性
+## 🏗️ 架构
 
-- **类型安全**: 完整的TypeScript支持，提供类型安全的数据库操作
-- **功能丰富**: 支持CRUD、批量操作、分页查询、原子计数器等
-- **本地开发**: 内置Docker Compose配置，支持本地DynamoDB开发
-- **灵活配置**: 支持本地和生产环境配置
-- **易于使用**: 简洁的API设计，降低使用复杂度
+```
+code/
+├── dynamodb/
+│   ├── func/           # 工具函数
+│   │   ├── batchUtils.ts    # 批量操作
+│   │   └── pageUtils.ts     # 分页查询
+│   └── table/
+│       ├── baseRepo.ts      # 基础 Repository
+│       └── schema.ts        # 数据模型
+└── pojo/
+    └── user/
+        ├── user.ts          # 用户数据模型
+        ├── userRepo.ts      # 用户 Repository
+        └── userSvc.ts       # 用户 Service
+```
 
-## 📦 安装
+## 🚀 快速开始
 
+### 1. 安装依赖
 ```bash
 npm install
 ```
 
-## 🛠️ 本地开发环境设置
-
-### 1. 启动本地DynamoDB
-
+### 2. 启动本地 DynamoDB
 ```bash
-# 启动DynamoDB本地实例和管理界面
-npm run docker:up
+docker-compose up -d
 ```
 
-这将启动：
-- DynamoDB Local: http://localhost:8000
-- DynamoDB Admin UI: http://localhost:8001
-
-### 2. 创建表
-
+### 3. 创建表
 ```bash
-# 创建DynamoDB表
-npm run dynamodb:create-table
+npm run create-table
 ```
 
-### 3. 配置环境变量
-
-复制环境变量示例文件：
+### 4. 运行测试
 ```bash
-cp env.example .env
+npm run test
 ```
 
-编辑 `.env` 文件，配置你的环境变量。
+## 📖 使用示例
 
-## 📖 使用方法
-
-### 基本用法
-
+### 基本使用
 ```typescript
-import { Repository } from './repository';
-import { UserEntity } from './schema';
+import { UserService, UserEntity } from "./code/pojo/user/userSvc";
 
-// 创建Repository实例
-const userRepo = new Repository<UserEntity>({
-  region: 'us-east-1',
-  endpoint: 'http://localhost:8000',
-  credentials: {
-    accessKeyId: 'dummy',
-    secretAccessKey: 'dummy',
-  },
-}, 'ai-assistant-table');
+const userService = UserService.getInstance();
 
 // 创建用户
 const user: UserEntity = {
-  Partition_Key: 'USER#user123',
-  Sort_Key: 'PROFILE',
-  userId: 'user123',
-  username: 'testuser',
-  email: 'test@example.com',
-  createdAt: Date.now(),
-  updatedAt: Date.now(),
+  id: "user_001",
+  name: "张三",
+  sex: "男",
+  class: "计算机1班",
 };
 
-await userRepo.putItem(user);
+await userService.createUser(user);
 
 // 获取用户
-const retrievedUser = await userRepo.getItem('USER#user123', 'PROFILE');
+const retrievedUser = await userService.getUserById("user_001");
+
+// 更新用户
+await userService.updateUser("user_001", {
+  name: "张三丰",
+  class: "计算机2班",
+});
+
+// 删除用户
+await userService.deleteUser("user_001");
+```
+
+### 查询操作
+```typescript
+// 分页获取所有用户
+const pageInput = {
+  start_key: "",
+  page_size: 10,
+  forward: true,
+};
+
+const allUsers = await userService.getAllUsers(pageInput);
+
+// 搜索用户
+const searchResult = await userService.searchUsers({
+  sex: "男",
+  class: "计算机1班",
+}, pageInput);
 ```
 
 ### 批量操作
-
 ```typescript
-// 批量插入
-const users: UserEntity[] = [/* 用户数组 */];
-await userRepo.batchPutItems(users);
+// 批量创建用户
+const users: UserEntity[] = [
+  { id: "user_002", name: "李四", sex: "女", class: "计算机1班" },
+  { id: "user_003", name: "王五", sex: "男", class: "计算机2班" },
+];
 
-// 批量获取
-const userIds = ['user1', 'user2', 'user3'];
-const users = await userRepo.loadItems('USER#', userIds);
+await userService.batchCreateUsers(users);
+
+// 批量删除用户
+await userService.batchDeleteUsers(["user_002", "user_003"]);
 ```
 
-### 分页查询
+## 🧪 测试
 
-```typescript
-const pageResult = await userRepo.queryPageItems(
-  {
-    TableName: 'ai-assistant-table',
-    KeyConditionExpression: '#pk = :pk',
-    ExpressionAttributeNames: { '#pk': 'Partition_Key' },
-    ExpressionAttributeValues: { ':pk': { S: 'USER#user123' } },
-  },
-  {
-    page_size: 10,
-    forward: true,
-  }
-);
-```
-
-### 原子计数器
-
-```typescript
-// 创建并递增计数器
-const count = await userRepo.atomicCounterCreate('USER#user123', 'METADATA');
-
-// 递增现有计数器
-const newCount = await userRepo.atomicCounter('USER#user123', 'METADATA');
-```
-
-## 🏗️ 项目结构
-
-```
-ai-assistant-dynamoDB/
-├── repository.ts          # 主要的Repository类
-├── schema.ts             # 数据模型和类型定义
-├── example.ts            # 使用示例
-├── package.json          # 项目配置
-├── tsconfig.json         # TypeScript配置
-├── docker-compose.yml    # 本地DynamoDB配置
-├── env.example           # 环境变量示例
-├── scripts/              # 辅助脚本
-│   ├── create-table.js   # 创建表脚本
-│   └── delete-table.js   # 删除表脚本
-└── README.md             # 项目说明
-```
-
-## 🔧 可用脚本
-
+### 本地测试（无需 DynamoDB）
 ```bash
-# 开发
-npm run dev              # 启动开发服务器
-npm run build            # 构建项目
-npm run start            # 启动生产服务器
-
-# 测试
-npm test                 # 运行测试
-npm run test:watch       # 监视模式运行测试
-
-# 代码质量
-npm run lint             # 代码检查
-npm run lint:fix         # 自动修复代码问题
-
-# Docker
-npm run docker:up        # 启动本地DynamoDB
-npm run docker:down      # 停止本地DynamoDB
-
-# 数据库管理
-npm run dynamodb:create-table  # 创建表
-npm run dynamodb:delete-table  # 删除表
+npm run test:local
 ```
 
-## 📊 数据模型
-
-### 用户实体 (UserEntity)
-```typescript
-interface UserEntity {
-  Partition_Key: string;  // "USER#userId"
-  Sort_Key: string;       // "PROFILE"
-  userId: string;
-  username: string;
-  email: string;
-  createdAt: number;
-  updatedAt: number;
-  expiration_time?: number; // TTL字段
-}
-```
-
-### 消息实体 (MessageEntity)
-```typescript
-interface MessageEntity {
-  Partition_Key: string;  // "MESSAGE#conversationId"
-  Sort_Key: string;       // "MESSAGE#timestamp#messageId"
-  messageId: string;
-  conversationId: string;
-  content: string;
-  senderId: string;
-  timestamp: number;
-  messageType: 'text' | 'image' | 'file';
-  expiration_time?: number; // TTL字段
-}
-```
-
-### 会话实体 (ConversationEntity)
-```typescript
-interface ConversationEntity {
-  Partition_Key: string;  // "CONVERSATION#conversationId"
-  Sort_Key: string;       // "METADATA"
-  conversationId: string;
-  title: string;
-  participants: string[];
-  createdAt: number;
-  updatedAt: number;
-  lastMessageAt?: number;
-  expiration_time?: number; // TTL字段
-}
-```
-
-## 🌐 环境配置
-
-### 本地开发环境
-```env
-TABLE_NAME=ai-assistant-table
-AWS_REGION=us-east-1
-AWS_ACCESS_KEY_ID=dummy
-AWS_SECRET_ACCESS_KEY=dummy
-DYNAMODB_ENDPOINT=http://localhost:8000
-NODE_ENV=development
-```
-
-### 生产环境
-```env
-TABLE_NAME=your-production-table
-AWS_REGION=us-west-2
-AWS_ACCESS_KEY_ID=your-access-key
-AWS_SECRET_ACCESS_KEY=your-secret-key
-NODE_ENV=production
-```
-
-## 🔍 运行示例
-
+### 完整测试（需要 DynamoDB）
 ```bash
-# 运行完整示例
-npx ts-node example.ts
+npm run test
 ```
 
-## 🤝 贡献
+## 📁 项目结构
 
-欢迎提交Issue和Pull Request来改进这个项目。
+- `code/dynamodb/` - DynamoDB 相关代码
+- `code/pojo/` - 业务对象和服务
+- `test-local.ts` - 本地测试文件
+- `docker-compose.yml` - 本地 DynamoDB 配置
 
-## 📄 许可证
+## 🔧 开发
 
-MIT License
+### 编译
+```bash
+npm run build
+```
+
+### 清理
+```bash
+npm run clean
+```
+
+## 📝 特性
+
+- ✅ 类型安全的 TypeScript
+- ✅ 轻量级 Service 层
+- ✅ 高性能工具函数
+- ✅ 分页查询支持
+- ✅ 批量操作支持
+- ✅ 本地测试支持
